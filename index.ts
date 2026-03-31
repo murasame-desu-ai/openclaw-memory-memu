@@ -386,6 +386,15 @@ const memuPlugin = {
           return;
         }
 
+        // Skip subagent/worker sessions — they are internal and shouldn't pollute memory
+        if (cfg.skipSubagentCapture !== false) {
+          const sessionKey = ctx.sessionKey ?? "";
+          if (sessionKey.includes("subagent") || sessionKey.includes("worker")) {
+            api.logger.info?.(`memory-memu: skipping capture for subagent session=${sessionKey}`);
+            return;
+          }
+        }
+
         api.logger.info?.(`memory-memu: agent_end triggered, success=${event.success}, trigger=${trigger || "user"}, messages=${event.messages?.length ?? 0}`);
         
         if (!event.success || !event.messages || event.messages.length === 0) {

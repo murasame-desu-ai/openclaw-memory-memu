@@ -134,6 +134,11 @@
         "type": "number",
         "default": 3,
         "description": "Number of memories to retrieve during auto-recall"
+      },
+      "skipSubagentCapture": {
+        "type": "boolean",
+        "default": true,
+        "description": "Skip memory capture for subagent/worker sessions"
       }
     },
     "required": []
