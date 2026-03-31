@@ -57,6 +57,7 @@ ENABLE_REINFORCEMENT = os.environ.get("ENABLE_REINFORCEMENT", "true").lower() ==
 CATEGORY_ASSIGN_THRESHOLD = float(os.environ.get("CATEGORY_ASSIGN_THRESHOLD", "0.25"))
 RANKING_STRATEGY = os.environ.get("RANKING_STRATEGY", "salience")  # "similarity" | "salience"
 RECENCY_DECAY_DAYS = float(os.environ.get("RECENCY_DECAY_DAYS", "30"))
+DEDUP_THRESHOLD = float(os.environ.get("DEDUP_THRESHOLD", "0.85"))
 
 # Rule-based noise patterns — skip storage if any match in assistant response
 NOISE_PATTERNS = [
@@ -280,20 +281,30 @@ async def store_memory(content: str, memory_type: str = None, categories: list[s
     if len(summary) < 5:
         return {"success": False, "error": "No meaningful content to store"}
     
-    # Step 2: Dedup check - search for similar existing memories
+    # Step 2: Semantic dedup check - use embedding similarity score from retrieve()
     try:
         existing = await service.retrieve(
             queries=[{"role": "user", "content": summary}],
         )
         for item in existing.get("items", [])[:3]:
-            existing_summary = item.get("summary", "")
-            # Simple overlap check: if >70% words match, skip
-            words_new = set(summary.lower().split())
-            words_old = set(existing_summary.lower().split())
-            if words_new and words_old:
-                overlap = len(words_new & words_old) / max(len(words_new), 1)
-                if overlap > 0.7:
-                    return {"success": False, "skipped": True, "reason": f"Duplicate of existing memory: {item.get('id')}"}
+            score = item.get("score")
+            if score is not None and float(score) >= DEDUP_THRESHOLD:
+                # Semantic duplicate found — reinforce the existing memory
+                existing_id = item.get("id")
+                try:
+                    await service.create_memory_item(
+                        memory_type=memory_type,
+                        memory_content=summary,
+                        memory_categories=categories,
+                    )
+                except Exception:
+                    pass  # Reinforcement is best-effort
+                return {
+                    "success": False,
+                    "skipped": True,
+                    "reinforced": True,
+                    "reason": f"Semantic duplicate (score={score:.3f}) of memory: {existing_id}",
+                }
     except Exception:
         pass  # Dedup is best-effort
     

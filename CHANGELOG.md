@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-03-31
+
+### Added
+
+- Embedding-based semantic dedup: uses retrieve() similarity score instead of word overlap ([#3](https://github.com/murasame-desu-ai/openclaw-memory-memu/pull/3))
+- Configurable dedup threshold via `DEDUP_THRESHOLD` env var (default 0.85)
+- Reinforcement of existing memory on semantic duplicate detection
+- Subagent session isolation: skip capture for subagent/worker sessions
+- `skipSubagentCapture` config option in `openclaw.plugin.json`
+- Unit tests for semantic dedup logic (`test_dedup.py`)
+
+### Changed
+
+- `store_memory()` dedup now uses embedding similarity score (>= 0.85) instead of 70% word overlap
+
 ## [0.2.0] - 2026-02-25
 
 ### Added
@@ -42,5 +57,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `openclaw.plugin.json` config schema with UI hints
 - Comprehensive README with Quick Start, config reference, and troubleshooting
 
+[0.4.0]: https://github.com/murasame-desu-ai/openclaw-memory-memu/compare/v0.3.0...v0.4.0
 [0.2.0]: https://github.com/murasame-desu-ai/openclaw-memory-memu/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/murasame-desu-ai/openclaw-memory-memu/releases/tag/v0.1.0
